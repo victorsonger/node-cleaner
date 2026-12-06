@@ -1,0 +1,12 @@
+# macOS and editor files
+.DS_Store
+*.swp
+
+# Local builds
+/NodeCleaner.app/
+/.nodecleaner-build.*/
+
+# Local design inputs
+/PRD.md
+/Assets/icon_source.jpg
+/Assets/*.iconset/

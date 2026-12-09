@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   var body: some Scene {
     Window("NodeCleaner", id: "main") {
       MainWindow(vm: vm)
+        .environment(\.locale, vm.language.locale)
         .onAppear {
           vm.theme.apply()
           vm.refresh()
@@ -19,16 +20,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }.defaultSize(width: 980, height: 620).windowStyle(.hiddenTitleBar)
       .commands {
         CommandGroup(replacing: .appSettings) {
-          Button("设置") { vm.navigate(.settings) }.keyboardShortcut(",")
+          Button(vm.language.text("设置")) { vm.navigate(.settings) }.keyboardShortcut(",")
         }
-        CommandMenu("进程") {
-          Button("刷新") { vm.refresh() }.keyboardShortcut("r")
-          Button("切换侧边栏") { vm.sidebar.toggle() }.keyboardShortcut(
+        CommandMenu(vm.language.text("进程")) {
+          Button(vm.language.text("刷新")) { vm.refresh() }.keyboardShortcut("r")
+          Button(vm.language.text("切换侧边栏")) { vm.sidebar.toggle() }.keyboardShortcut(
             "s", modifiers: [.command, .option])
         }
       }
     MenuBarExtra(isInserted: $inserted) {
-      MenuPanel(vm: vm)
+      MenuPanel(vm: vm).environment(\.locale, vm.language.locale)
     } label: {
       MenuLabel(vm: vm)
     }

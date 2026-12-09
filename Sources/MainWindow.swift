@@ -12,7 +12,7 @@ struct MainWindow: View {
   @ObservedObject var vm: Workspace
   @FocusState private var searching: Bool
   var sideToggle: some View {
-    IconButton(name: "SidebarToggle", label: "切换侧边栏 ⌘⌥S") { vm.sidebar.toggle() }
+    IconButton(name: "SidebarToggle", label: vm.language.text("切换侧边栏 ⌘⌥S")) { vm.sidebar.toggle() }
   }
   var body: some View {
     HStack(spacing: 0) {
@@ -70,13 +70,13 @@ struct MainWindow: View {
       }.padding(.trailing, 14).frame(height: Self.toolbarHeight)
       ScrollView {
         VStack(alignment: .leading, spacing: 2) {
-          subhead("视图")
+          subhead(vm.language.text("视图"))
           ForEach([Destination.cleanable, .all, .protected, .active], id: \.self) { d in
             nav(
               d, String(vm.scope(d).count),
               d == .cleanable ? .red : d == .protected ? .blue : .green)
           }
-          subhead("按应用").padding(.top, 12)
+          subhead(vm.language.text("按应用")).padding(.top, 12)
           ForEach(vm.hosts.keys.sorted(), id: \.self) { name in
             let items = vm.hosts[name] ?? []
             nav(
@@ -88,14 +88,14 @@ struct MainWindow: View {
           }
         }.padding(.horizontal, SidebarInsets.list)
       }
-      HealthCard(health: vm.health).padding(12)
+      HealthCard(health: vm.health, language: vm.language).padding(12)
       Divider()
       Button {
         vm.navigate(.settings)
       } label: {
         HStack {
           Glyph(name: "Gear")
-          Text("设置")
+          Text(vm.language.text("设置"))
           Spacer()
           Text("⌘,").foregroundColor(.secondary)
         }
@@ -106,8 +106,10 @@ struct MainWindow: View {
     }.background(Palette.sidebar)
   }
   func subhead(_ title: String) -> some View {
-    Text(title).font(.system(size: 11)).foregroundColor(Palette.muted).padding(.leading, SidebarInsets.row)
-      .padding(.vertical, 6)
+    Text(title).font(.system(size: 11)).foregroundColor(Palette.muted).padding(
+      .leading, SidebarInsets.row
+    )
+    .padding(.vertical, 6)
   }
   func nav(_ dest: Destination, _ count: String, _ color: Color) -> some View {
     Button {
@@ -115,7 +117,7 @@ struct MainWindow: View {
     } label: {
       HStack(spacing: 8) {
         Circle().fill(color).frame(width: 7, height: 7)
-        Text(dest.title).lineLimit(1)
+        Text(dest.title(in: vm.language)).lineLimit(1)
         Spacer(minLength: 2)
         Text(count).font(.system(size: 11, design: .monospaced)).foregroundColor(
           dest == .cleanable ? .red : .secondary)
@@ -128,22 +130,24 @@ struct MainWindow: View {
   var toolbar: some View {
     HStack(spacing: 10) {
       if !vm.sidebar { sideToggle.padding(.leading, 64 + SidebarInsets.content - 8) }
-      Text(vm.destination.title).font(.system(size: 15, weight: .bold)).lineLimit(1)
+      Text(vm.destination.title(in: vm.language)).font(.system(size: 15, weight: .bold)).lineLimit(
+        1)
       if vm.destination == .settings {
-        Text("外观、菜单栏与清理策略").font(.caption).foregroundColor(.secondary)
+        Text(vm.language.text("外观、菜单栏与清理策略")).font(.caption).foregroundColor(.secondary)
         Spacer()
       } else {
         let visible = vm.visible
         ViewThatFits {
-          Text("\(visible.count) 个进程 · \(memory(visible.total))")
-          Text("\(visible.count) 项")
+          Text(vm.language.text("process.summary", visible.count, memory(visible.total)))
+          Text(vm.language.text("items.count", visible.count))
         }
         .font(.caption).padding(.horizontal, 8).padding(.vertical, 3).background(
           Palette.subtle, in: Capsule())
         Spacer(minLength: 0)
         HStack(spacing: 5) {
           Glyph(name: "Search")
-          TextField("搜索进程、PID、命令…", text: $vm.query).textFieldStyle(.plain).focused($searching)
+          TextField(vm.language.text("搜索进程、PID、命令…"), text: $vm.query).textFieldStyle(.plain)
+            .focused($searching)
           if !vm.query.isEmpty {
             Button {
               vm.query = ""
@@ -154,13 +158,14 @@ struct MainWindow: View {
         }.padding(.horizontal, 8).frame(minWidth: 90, maxWidth: 220).frame(height: 28).background(
           Palette.subtle, in: RoundedRectangle(cornerRadius: 7))
         Menu {
-          Picker("排序", selection: $vm.sort) {
-            ForEach(Sorting.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+          Picker(vm.language.text("排序"), selection: $vm.sort) {
+            ForEach(Sorting.allCases, id: \.self) { Text(vm.language.text($0.rawValue)).tag($0) }
           }
         } label: {
-          Text(vm.sort.rawValue)
+          Text(vm.language.text(vm.sort.rawValue))
         }.fixedSize()
-        IconButton(name: "Refresh", label: "刷新 ⌘R") { vm.refresh() }.disabled(vm.busy)
+        IconButton(name: "Refresh", label: vm.language.text("刷新 ⌘R")) { vm.refresh() }.disabled(
+          vm.busy)
       }
     }.padding(.horizontal, 20).frame(height: Self.toolbarHeight)
   }
@@ -174,12 +179,14 @@ struct MainWindow: View {
           ).foregroundColor(vm.query.isEmpty ? .green : .secondary)
           Text(
             !vm.query.isEmpty
-              ? "没有匹配的进程"
-              : vm.destination == .cleanable ? "很干净！当前没有检测到孤儿 / 无用 Node 进程" : "当前没有匹配的 Node 进程")
+              ? vm.language.text("没有匹配的进程")
+              : vm.destination == .cleanable
+                ? vm.language.text("很干净！当前没有检测到孤儿 / 无用 Node 进程")
+                : vm.language.text("当前没有匹配的 Node 进程"))
           if !vm.query.isEmpty {
-            Button("清除搜索条件") { vm.query = "" }
+            Button(vm.language.text("清除搜索条件")) { vm.query = "" }
           } else if vm.destination != .all {
-            Button("查看全部 \(vm.items.count) 个进程") { vm.navigate(.all) }
+            Button(vm.language.text("show.all", vm.items.count)) { vm.navigate(.all) }
           }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
@@ -199,7 +206,7 @@ struct MainWindow: View {
       VStack(spacing: 5) {
         if let status = vm.status {
           HStack {
-            Text(status)
+            Text(status(vm.language))
             Button {
               vm.status = nil
             } label: {
@@ -211,11 +218,12 @@ struct MainWindow: View {
         if !vm.selected.isEmpty {
           let picked = vm.items.filter { vm.selected.contains($0.identity) }
           HStack(spacing: 12) {
-            Text("已选 \(picked.count) 项").bold()
-            Text("预计释放 \(memory(picked.total))").foregroundColor(Palette.green)
-            Button("取消") { vm.selected.removeAll() }
+            Text(vm.language.text("selection.count", picked.count)).bold()
+            Text(vm.language.text("memory.estimate", memory(picked.total))).foregroundColor(
+              Palette.green)
+            Button(vm.language.text("取消")) { vm.selected.removeAll() }
             if let host = vm.selectedHost {
-              Button("结束 \(vm.destination.title) 主进程") {
+              Button(vm.language.text("end.host", vm.destination.title(in: vm.language))) {
                 vm.clean(picked, host: host)
               }.foregroundColor(.red).disabled(vm.busy)
             }
@@ -224,7 +232,7 @@ struct MainWindow: View {
             } label: {
               HStack {
                 Glyph(name: "Trash")
-                Text("清理选中 (\(picked.count))")
+                Text(vm.language.text("clean.selected", picked.count))
               }
             }
             .buttonStyle(.borderedProminent).tint(.red).disabled(vm.busy)
@@ -243,7 +251,7 @@ struct MainWindow: View {
     let all = ids.isSubset(of: vm.selected)
     return HStack {
       Spacer()
-      Button(all ? "取消全选" : "全选") {
+      Button(all ? vm.language.text("取消全选") : vm.language.text("全选")) {
         if all { vm.selected.subtract(ids) } else { vm.selected = ids }
       }.buttonStyle(.plain).foregroundColor(Palette.blue)
     }.frame(height: 24)
@@ -287,10 +295,13 @@ private struct WindowTitlebarHeight: NSViewRepresentable {
       super.viewDidMoveToWindow()
       NotificationCenter.default.removeObserver(self)
       guard let window else { return }
-      for name in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification,
-                   NSWindow.didExitFullScreenNotification] {
-        NotificationCenter.default.addObserver(self, selector: #selector(scheduleAlignment),
-                                               name: name, object: window)
+      for name in [
+        NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification,
+        NSWindow.didExitFullScreenNotification,
+      ] {
+        NotificationCenter.default.addObserver(
+          self, selector: #selector(scheduleAlignment),
+          name: name, object: window)
       }
       scheduleAlignment()
     }
@@ -305,7 +316,9 @@ private struct WindowTitlebarHeight: NSViewRepresentable {
       let offsetX = SidebarInsets.content - close.convert(close.bounds, to: nil).minX
       let center = NSPoint(x: 0, y: window.frame.height - headerHeight / 2)
       for type: NSWindow.ButtonType in [.closeButton, .miniaturizeButton, .zoomButton] {
-        guard let button = window.standardWindowButton(type), let parent = button.superview else { continue }
+        guard let button = window.standardWindowButton(type), let parent = button.superview else {
+          continue
+        }
         let y = parent.convert(center, from: nil).y - button.frame.height / 2
         if abs(offsetX) > 0.01 || abs(button.frame.minY - y) > 0.01 {
           button.setFrameOrigin(NSPoint(x: button.frame.minX + offsetX, y: y))

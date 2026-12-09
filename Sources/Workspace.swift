@@ -4,14 +4,14 @@ import SwiftUI
 enum Destination: Hashable {
   case all, cleanable, active, protected, settings
   case host(String)
-  var title: String {
+  func title(in language: AppLanguage) -> String {
     switch self {
-    case .all: return "全部 Node"
-    case .cleanable: return "可清理孤儿"
-    case .active: return "活跃进程"
-    case .protected: return "应用组件"
-    case .settings: return "设置"
-    case .host(let name): return name
+    case .all: return language.text("全部 Node")
+    case .cleanable: return language.text("可清理孤儿")
+    case .active: return language.text("活跃进程")
+    case .protected: return language.text("应用组件")
+    case .settings: return language.text("设置")
+    case .host(let name): return language.hostName(name)
     }
   }
 }
@@ -37,6 +37,7 @@ extension Array where Element == NodeProcItem {
   var total: Double { reduce(0) { $0 + $1.rssMB } }
 }
 @MainActor final class Workspace: ObservableObject {
+  @AppStorage("appLanguage") var language = AppLanguage.system
   @AppStorage("appearanceMode") var theme = Theme.system { didSet { theme.apply() } }
   @AppStorage("showMenuBarIcon") var showMenu = true
   @AppStorage("showOrphanBadgeInMenuBar") var badge = true
@@ -53,7 +54,7 @@ extension Array where Element == NodeProcItem {
   @Published var expanded: ProcessIdentity?
   @Published var focus: ProcessIdentity?
   @Published var busy = false
-  @Published var status: String?
+  @Published var status: ((AppLanguage) -> String)?
   @Published var sidebar = true
   private var timer: Timer?
   init() {
@@ -139,15 +140,15 @@ extension Array where Element == NodeProcItem {
     if confirm && (host != nil || requested.contains(where: { !$0.isCleanable })) {
       let dialog = NSAlert()
       dialog.alertStyle = .warning
-      dialog.messageText = "结束选中的 \(requested.count) 个进程？"
-      dialog.informativeText = "其中包含正在运行的服务或应用组件。结束后，所属应用的功能可能中断。"
+      dialog.messageText = language.text("confirm.selection", requested.count)
+      dialog.informativeText = language.text("其中包含正在运行的服务或应用组件。结束后，所属应用的功能可能中断。")
       if let host {
-        dialog.messageText = "结束 \(hostName) 主进程？"
+        dialog.messageText = language.text("confirm.host", hostName)
         dialog.informativeText =
-          "将关闭整个应用（PID \(host.pid)），并结束选中的 \(requested.count) 个进程。未保存的工作可能丢失。"
+          language.text("confirm.host.detail", String(host.pid), requested.count)
       }
-      dialog.addButton(withTitle: "取消")
-      dialog.addButton(withTitle: "结束进程")
+      dialog.addButton(withTitle: language.text("取消"))
+      dialog.addButton(withTitle: language.text("结束进程"))
       guard dialog.runModal() == .alertSecondButtonReturn else { return }
     }
     busy = true
@@ -164,7 +165,7 @@ extension Array where Element == NodeProcItem {
             Set(members.map(\.identity)) == Set(requested.map(\.identity)),
             ProcessIdentity.current(host.pid) == host
           else {
-            return "应用进程已变化，请重新检查并全选。"
+            return { (language: AppLanguage) in language.text("应用进程已变化，请重新检查并全选。") }
           }
           targets.insert(host)
         }
@@ -197,7 +198,9 @@ extension Array where Element == NodeProcItem {
           if let current = ProcessIdentity.current(id.pid) { return current != id }
           return kill(id.pid, 0) == -1 && errno == ESRCH
         }.count
-        return "已结束 \(ended) 个进程 · 强制信号 \(forced) · 跳过或未结束 \(skipped + sent.count - ended)"
+        return { (language: AppLanguage) in
+          language.text("result.summary", ended, forced, skipped + sent.count - ended)
+        }
       }.value
       status = message
       busy = false

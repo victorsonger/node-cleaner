@@ -46,18 +46,19 @@ struct IconButton: View {
 }
 struct HealthCard: View {
   let health: SystemHealth
+  let language: AppLanguage
   var compact = false
   var ratio: Double { health.swapTotalMB > 0 ? min(1, health.swapUsedMB / health.swapTotalMB) : 0 }
   var pressure: some View {
     HStack(spacing: 4) {
       Circle().fill(health.pressureColor).frame(width: 6, height: 6)
-      Text(health.pressureText).foregroundColor(health.pressureColor)
+      Text(language.text(health.pressureText)).foregroundColor(health.pressureColor)
     }
   }
   var body: some View {
     VStack(spacing: 7) {
       HStack {
-        Text(compact ? "Swap" : "Swap 已用").foregroundColor(Palette.muted)
+        Text(compact ? "Swap" : language.text("Swap 已用")).foregroundColor(Palette.muted)
         if !compact { Spacer() }
         Text(String(format: "%.1f / %.1f GB", health.swapUsedMB / 1024, health.swapTotalMB / 1024))
           .font(.system(size: 11, weight: .semibold, design: .monospaced))
@@ -74,7 +75,7 @@ struct HealthCard: View {
       }.frame(height: 5)
       if !compact {
         HStack {
-          Text("内存压力").foregroundColor(Palette.muted)
+          Text(language.text("内存压力")).foregroundColor(Palette.muted)
           Spacer()
           pressure
         }

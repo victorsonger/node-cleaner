@@ -31,21 +31,22 @@ struct ProcessRow: View {
               }
             }
             .frame(width: 16, height: 16)
-        }.buttonStyle(.plain).accessibilityLabel("选择 \(item.shortTitle)")
+        }.buttonStyle(.plain).accessibilityLabel(vm.language.text("select.item", item.shortTitle))
         Circle().fill(tint).frame(width: 7, height: 7)
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: 6) {
             Text(item.shortTitle).font(.system(size: 13, weight: .semibold, design: .monospaced))
               .lineLimit(1).truncationMode(.middle)
             if expanded {
-              badge(item.category.rawValue, tint)
+              badge(vm.language.text(item.category.rawValue), tint)
             } else if !item.descendants.isEmpty {
-              badge("含 \(item.descendants.count) 个子进程", Palette.muted)
+              badge(vm.language.text("child.count", item.descendants.count), Palette.muted)
             }
           }
           Text(
-            "\(item.category.rawValue) · PID \(item.pid) · 运行 \(item.etime)"
-              + (item.category == .orphanWorker ? " · 父进程已退出" : "")
+            vm.language.text(
+              "row.summary", vm.language.text(item.category.rawValue), String(item.pid), item.etime)
+              + (item.category == .orphanWorker ? vm.language.text(" · 父进程已退出") : "")
           )
           .font(.system(size: 11)).foregroundColor(Palette.muted).lineLimit(1)
         }
@@ -66,11 +67,15 @@ struct ProcessRow: View {
         ZStack(alignment: .trailing) {
           if hovered || expanded {
             HStack(spacing: 4) {
-              IconButton(name: expanded ? "ChevronUp" : "Info", label: "进程详情", size: 24) {
+              IconButton(
+                name: expanded ? "ChevronUp" : "Info", label: vm.language.text("进程详情"), size: 24
+              ) {
                 vm.toggle(item.identity)
               }
               if !expanded {
-                IconButton(name: "Close", label: "结束此进程", size: 24) { vm.clean([item]) }.disabled(
+                IconButton(name: "Close", label: vm.language.text("结束此进程"), size: 24) {
+                  vm.clean([item])
+                }.disabled(
                   vm.busy)
               }
             }
@@ -100,18 +105,18 @@ struct ProcessRow: View {
   var details: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .center) {
-        Text("父链").foregroundColor(.secondary)
+        Text(vm.language.text("父链")).foregroundColor(.secondary)
         ScrollView(.horizontal, showsIndicators: false) {
           HStack {
             Text(item.parentChain)
             Text("›")
-            Text("\(item.shortTitle) (\(item.pid))").bold().foregroundColor(Palette.green)
+            Text(verbatim: "\(item.shortTitle) (\(item.pid))").bold().foregroundColor(Palette.green)
           }
           .font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
         }.fixedSize(horizontal: false, vertical: true)
       }
       HStack(alignment: .top) {
-        Text("命令").foregroundColor(.secondary)
+        Text(vm.language.text("命令")).foregroundColor(.secondary)
         HStack(alignment: .top) {
           Text(item.args).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading).fixedSize(
@@ -124,28 +129,29 @@ struct ProcessRow: View {
           } label: {
             HStack(spacing: 3) {
               Glyph(name: "Copy", size: 11)
-              Text(copied ? "已复制" : "复制命令")
+              Text(copied ? vm.language.text("已复制") : vm.language.text("复制命令"))
             }.foregroundColor(copied ? Palette.green : Palette.blue)
           }
         }.padding(8).background(Palette.subtle, in: RoundedRectangle(cornerRadius: 8))
       }
       HStack {
-        Text("点击行首或按 空格 收起详情").font(.caption).foregroundColor(.secondary)
+        Text(vm.language.text("点击行首或按 空格 收起详情")).font(.caption).foregroundColor(.secondary)
         Spacer()
         let exists = item.executablePath.map { FileManager.default.fileExists(atPath: $0) } ?? false
         Button {
           if let path = item.executablePath, FileManager.default.fileExists(atPath: path) {
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
           } else {
-            vm.status = "文件路径已不存在"
+            vm.status = { $0.text("文件路径已不存在") }
           }
         } label: {
           HStack {
             Glyph(name: "Folder")
-            Text("在 Finder 中显示")
+            Text(vm.language.text("在 Finder 中显示"))
           }
         }.disabled(!exists)
-        Button("结束此进程") { vm.clean([item]) }.foregroundColor(.red).disabled(vm.busy)
+        Button(vm.language.text("结束此进程")) { vm.clean([item]) }.foregroundColor(.red).disabled(
+          vm.busy)
       }
     }.controlSize(.small).font(.system(size: 11)).padding(.leading, 40).padding(.trailing, 16)
       .padding(.vertical, 12).background(Palette.inspector)

@@ -17,23 +17,26 @@ struct MenuPanel: View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
         VStack(alignment: .leading, spacing: 3) {
-          Text("可清理孤儿 · \(orphans.count) 个").font(.headline).monospacedDigit()
+          Text(vm.language.text("orphans.count", orphans.count)).font(.headline).monospacedDigit()
           if !orphans.isEmpty {
-            Text("预计释放 \(memory(orphans.total))").font(.caption).foregroundColor(.secondary)
+            Text(vm.language.text("memory.estimate", memory(orphans.total))).font(.caption)
+              .foregroundColor(.secondary)
           }
         }
         Spacer()
         if !orphans.isEmpty {
-          Button("一键清理") { vm.clean(orphans) }.buttonStyle(.borderedProminent).tint(.red)
+          Button(vm.language.text("一键清理")) { vm.clean(orphans) }.buttonStyle(.borderedProminent)
+            .tint(.red)
             .disabled(vm.busy)
         }
       }
-      HealthCard(health: vm.health, compact: true)
+      HealthCard(health: vm.health, language: vm.language, compact: true)
       HStack {
-        Text("内存占用排行").font(.caption).foregroundColor(.secondary)
+        Text(vm.language.text("内存占用排行")).font(.caption).foregroundColor(.secondary)
         Spacer()
-        IconButton(name: "Refresh", label: "刷新") { vm.refresh() }.keyboardShortcut("r").disabled(vm.busy)
-        IconButton(name: "ExternalLink", label: "打开主窗口", action: openMain)
+        IconButton(name: "Refresh", label: vm.language.text("刷新")) { vm.refresh() }
+          .keyboardShortcut("r").disabled(vm.busy)
+        IconButton(name: "ExternalLink", label: vm.language.text("打开主窗口"), action: openMain)
       }
       ForEach(Array(vm.items.sorted { $0.rssMB > $1.rssMB }.prefix(4))) { item in
         HStack(spacing: 8) {
@@ -41,25 +44,36 @@ struct MenuPanel: View {
           VStack(alignment: .leading, spacing: 2) {
             Text(item.shortTitle).font(.system(size: 12, weight: .semibold, design: .monospaced))
               .lineLimit(1)
-            Text(item.isCleanable ? item.category.rawValue : item.hostApp).font(.caption)
+            Text(
+              item.isCleanable
+                ? vm.language.text(item.category.rawValue) : vm.language.hostName(item.hostApp)
+            ).font(.caption)
               .foregroundColor(.secondary)
           }
           Spacer()
           Text(memory(item.rssMB)).font(.system(size: 11, design: .monospaced))
           if item.isCleanable {
-            IconButton(name: "Close", label: "结束此进程", size: 20) { vm.clean([item]) }.disabled(
+            IconButton(name: "Close", label: vm.language.text("结束此进程"), size: 20) {
+              vm.clean([item])
+            }.disabled(
               vm.busy)
           }
         }.padding(.horizontal, 8).frame(height: 39).background(
           item.isCleanable ? Palette.hover : .clear, in: RoundedRectangle(cornerRadius: 8))
       }
-      if vm.items.isEmpty { Text(vm.busy ? "正在扫描…" : "当前没有 Node 进程").foregroundColor(.secondary) }
-      if let status = vm.status { Text(status).font(.caption).foregroundColor(.secondary) }
+      if vm.items.isEmpty {
+        Text(vm.busy ? vm.language.text("正在扫描…") : vm.language.text("当前没有 Node 进程"))
+          .foregroundColor(.secondary)
+      }
+      if let status = vm.status {
+        Text(status(vm.language)).font(.caption).foregroundColor(.secondary)
+      }
       Divider()
       HStack {
-        Button("打开主窗口  ⌘O", action: openMain).keyboardShortcut("o").foregroundColor(Palette.blue)
+        Button(vm.language.text("打开主窗口  ⌘O"), action: openMain).keyboardShortcut("o")
+          .foregroundColor(Palette.blue)
         Spacer()
-        Button("退出") { NSApp.terminate(nil) }
+        Button(vm.language.text("退出")) { NSApp.terminate(nil) }
       }.buttonStyle(.plain)
     }.padding(16).frame(width: 360).background(Palette.window)
       .background(PanelAnchor(view: panelAnchor))

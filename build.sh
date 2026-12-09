@@ -12,6 +12,7 @@ RES_DIR="$APP_BUNDLE/Contents/Resources"
 
 mkdir -p "$MACOS_DIR" "$RES_DIR"
 cp "$DIR"/Assets/UI/*.svg "$RES_DIR/"
+cp -R "$DIR"/Resources/*.lproj "$RES_DIR/"
 
 # 如果存在自定义图标，复制到 Resources
 if [[ -f "$DIR/Assets/AppIcon.icns" ]]; then
@@ -43,7 +44,7 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key>
-  <string>zh_CN</string>
+  <string>en</string>
   <key>CFBundleExecutable</key>
   <string>NodeCleaner</string>
   <key>CFBundleIconFile</key>
@@ -59,9 +60,9 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>2.0.0</string>
+  <string>2.1.0</string>
   <key>CFBundleVersion</key>
-  <string>2</string>
+  <string>3</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>NSHighResolutionCapable</key>
